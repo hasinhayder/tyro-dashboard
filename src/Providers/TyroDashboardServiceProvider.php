@@ -216,9 +216,10 @@ class TyroDashboardServiceProvider extends ServiceProvider {
         foreach ($resources as $key => $config) {
             $accessRoles = $config['roles'] ?? [];
             $readonlyRoles = $config['readonly'] ?? [];
+            $privilege = $config['privilege'] ?? null;
 
-            // If no roles defined, it's admin-only (skip for non-admin users)
-            if (empty($accessRoles) && empty($readonlyRoles)) {
+            // If no roles or privilege defined, it's admin-only (skip for non-admin users)
+            if (empty($accessRoles) && empty($readonlyRoles) && empty($privilege)) {
                 continue;
             }
 
@@ -239,6 +240,11 @@ class TyroDashboardServiceProvider extends ServiceProvider {
                         break;
                     }
                 }
+            }
+
+            // Check if user holds the required privilege (sidebar visibility gate)
+            if (! $hasAccess && $privilege && method_exists($user, 'hasPrivilege') && $user->hasPrivilege((string) $privilege)) {
+                $hasAccess = true;
             }
 
             if ($hasAccess) {
