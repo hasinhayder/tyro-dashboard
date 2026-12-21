@@ -229,7 +229,8 @@ return [
     | Dynamic Resources (CRUD)
     |--------------------------------------------------------------------------
     |
-    | Define your resources here to automatically generate CRUD interfaces.
+    | Define your resources here to automatically generate CRUD interfaces,
+    | group them into sidebar sections, or add custom sidebar links.
     |
     */
     // 'resources' => [
@@ -260,6 +261,36 @@ return [
         //         'is_published' => ['type' => 'boolean', 'label' => 'Published'],
         //     ],
         // ],
+
+        // Grouped CRUD resource: renders under its own collapsible sidebar section
+        // 'categories' => [
+        //     'group' => 'Product & Inventory',
+        //     'model' => 'App\Models\Category',
+        //     'title' => 'Categories',
+        //     'fields' => [
+        //         'name' => ['type' => 'text', 'label' => 'Category Name', 'rules' => 'required'],
+        //     ],
+        // ],
+
+        // Custom URL link inside a group (opens in a new tab when 'target' is set)
+        // 'web_pos' => [
+        //     'group' => 'Sales & POS',
+        //     'title' => 'Web POS Terminal',
+        //     'url' => '/pos',
+        //     'target' => '_blank',
+        //     'privilege' => 'pos.sell', // Sidebar visibility gate (roles/readonly also supported)
+        //     'icon' => '<svg>...</svg>',
+        // ],
+
+        // Custom named Laravel route link inside a group
+        // 'branch_management' => [
+        //     'group' => 'Settings & Branches',
+        //     'title' => 'Manage Branches',
+        //     'route' => 'branches.index',
+        //     'roles' => ['admin', 'super-admin'],
+        // ],
+
+        // Link resolution order: 'url' > 'route' > standard CRUD resource route.
     ],
 
     /*
