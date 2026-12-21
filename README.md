@@ -92,6 +92,43 @@ Visit `/dashboard/resources/products` and you have a live admin interface with l
 
 **No controllers. No views. No routes. No validation logic. Just configuration.**
 
+## Sidebar Resource Grouping & Custom Links
+
+Organize resources into collapsible sidebar sections and add custom links in `config/tyro-dashboard.php`:
+
+```php
+'resources' => [
+    'categories' => [
+        'group' => 'Product & Inventory', // Sidebar section title
+        'model' => App\Models\Category::class,
+        'title' => 'Categories',
+        'fields' => [
+            'name' => ['type' => 'text', 'label' => 'Category Name', 'rules' => 'required'],
+        ],
+    ],
+
+    'web_pos' => [
+        'group' => 'Sales & POS',
+        'title' => 'Web POS Terminal',
+        'url' => '/pos',              // Direct URL
+        'target' => '_blank',         // Opens in a new tab
+        'privilege' => 'pos.sell',    // Sidebar visibility gate
+    ],
+
+    'sales_invoices' => [
+        'group' => 'Sales & POS',
+        'title' => 'Sales Invoices',
+        'route' => 'sales.index',     // Named Laravel route
+        'roles' => ['admin', 'manager'],
+    ],
+]
+```
+
+- Resources without a `group` stay in the default **Resources** section, and groups with no visible links are hidden automatically.
+- Link resolution order is `url` → `route` → dynamic CRUD resource route; a `route` that isn't registered is skipped.
+- `roles`, `readonly`, and `privilege` act as sidebar visibility gates (`roles`/`readonly` match role slugs, `privilege` checks the user's Tyro privileges). CRUD authorization is still enforced by the resource controller.
+- `target` is optional; when set, links render with `rel="noopener noreferrer"`. The example `resources` entries in the published config are commented out by default.
+
 ## CLI at a glance
 
 ### Install & Setup
