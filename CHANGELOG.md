@@ -3,6 +3,10 @@
 All notable changes to Tyro Dashboard are documented in this file.
 
 ## [Unreleased]
+- **Security:** media uploads are rejected when the file extension does not match the content. Previously a file with a valid image header could be saved as `.pht`, `.html` or `.svg`
+- **Security:** changing alt text and crop/resize now require ownership of the file, or an admin or editor role
+- Users without media library access upload their profile photo directly on the dashboard profile page
+- The media library can now be restricted by role with `TYRO_DASHBOARD_MEDIA_ROLES` (`admin` for admins only). It stays open to every signed-in user by default
 - New `<x-tyro-dashboard-editor>` Blade component: an EasyMDE-powered Markdown editor for any form field, with a toolbar image button that opens the Tyro media picker and inserts `![alt](url)` at the caret (falls back to stock EasyMDE behavior when the media picker is unavailable)
 - Configurable EasyMDE assets via `tyro-dashboard.editor.css_url` / `tyro-dashboard.editor.js_url` (`TYRO_DASHBOARD_EDITOR_CSS` / `TYRO_DASHBOARD_EDITOR_JS`), defaulting to pinned `easymde@2.20.0` CDN URLs
 - Consumer JS API `window.TyroDashboardEditor.init(el)` to initialize dynamically added editors

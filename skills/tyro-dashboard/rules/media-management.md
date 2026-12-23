@@ -138,10 +138,11 @@ The media system handles user files — the most irreplaceable data in most appl
 - Both accept nullable input and return nullable output
 
 ## Access Control
-- All authenticated users can access the media library
+- All authenticated users can access the media library by default; `tyro-dashboard.media.roles` can restrict it to listed roles (admins always have access)
 - Delete permission: admins and editors can delete any media; regular users can only delete their own
 - **Impersonation scoping:** When an admin is impersonating another user (`session('impersonator_id')` exists), they see only the impersonated user's media, not all media. This prevents accidental exposure of other users' files during impersonation sessions.
-- Access control is in the controller, not middleware — media routes are not behind admin middleware
+- Route access is enforced by the `tyro-dashboard.media` middleware; per-file ownership is checked in the controller
+- Uploads are rejected when the client extension does not match the detected content
 
 ## Cache Flushing
 - After media mutations, `App\Support\BlogCache::flushMedia()` is called if available

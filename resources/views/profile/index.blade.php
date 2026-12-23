@@ -24,27 +24,46 @@
         <div class="card-header">
             <h3 class="card-title">Profile Information</h3>
         </div>
-        <form action="{{ route($dashboardRoute::name('profile.update')) }}" method="POST" style="flex: 1; display: flex; flex-direction: column;">
+        <form action="{{ route($dashboardRoute::name('profile.update')) }}" method="POST" enctype="multipart/form-data" style="flex: 1; display: flex; flex-direction: column;">
             @csrf
             @method('PUT')
             <div class="card-body" style="flex: 1;">
                 @if((config('tyro-dashboard.features.profile_photo_upload') && method_exists($user, 'hasProfilePhotoColumn') && $user->hasProfilePhotoColumn()) || (config('tyro-dashboard.features.gravatar') && method_exists($user, 'hasGravatarColumn') && $user->hasGravatarColumn()))
                 <div class="form-group">
                     @if(config('tyro-dashboard.features.profile_photo_upload') && method_exists($user, 'hasProfilePhotoColumn') && $user->hasProfilePhotoColumn())
-                        <x-media-picker
-                            name="profile_photo_url"
-                            :value="$user->profile_photo_path ? $user->profile_photo_url : null"
-                            preview="true"
-                            preview-position="left"
-                            preview-width="64px"
-                            preview-height="64px"
-                            button-text="Choose Photo"
-                            output="webp"
-                            circle="true"
-                            label="Profile Photo"
-                            width="100%"
-                            columns="7"
-                        />
+                        @if(\HasinHayder\TyroDashboard\Support\MediaAccess::allows($user))
+                            <x-media-picker
+                                name="profile_photo_url"
+                                :value="$user->profile_photo_path ? $user->profile_photo_url : null"
+                                preview="true"
+                                preview-position="left"
+                                preview-width="64px"
+                                preview-height="64px"
+                                button-text="Choose Photo"
+                                output="webp"
+                                circle="true"
+                                label="Profile Photo"
+                                width="100%"
+                                columns="7"
+                            />
+                        @else
+                        <label for="profile_photo" class="form-label">Profile Photo</label>
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            @if($user->profile_photo_path)
+                                <img src="{{ $user->profile_photo_url }}" alt="" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover;">
+                            @endif
+                            <input type="file" id="profile_photo" name="profile_photo" class="form-input @error('profile_photo') is-invalid @enderror" accept="image/jpeg,image/png,image/gif,image/webp">
+                        </div>
+                        @error('profile_photo')
+                            <span class="form-error">{{ $message }}</span>
+                        @enderror
+                        @if($user->profile_photo_path)
+                            <label style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem;">
+                                <input type="checkbox" name="remove_photo" value="1">
+                                Remove photo
+                            </label>
+                        @endif
+                        @endif
                     @endif
 
                     @if(config('tyro-dashboard.features.gravatar') && method_exists($user, 'hasGravatarColumn') && $user->hasGravatarColumn())

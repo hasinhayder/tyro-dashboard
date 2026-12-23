@@ -90,34 +90,36 @@ if (config('tyro-dashboard.features.heartbeat', true)) {
     Route::post('/heartbeat', [HeartbeatController::class, 'store'])->name('heartbeat');
 }
 
-// Media Library (all authenticated users)
-Route::get('media', [MediaController::class, 'index'])->name('media');
-Route::prefix('media')->name('media.')->group(function () {
-    Route::post('/upload', [MediaController::class, 'store'])->name('upload');
-    Route::get('/picker', [MediaController::class, 'picker'])->name('picker');
-    Route::get('/image-search', [MediaController::class, 'imageSearch'])->name('image-search');
-    Route::post('/image-import', [MediaController::class, 'imageImport'])->name('image-import');
-    Route::post('/starred-images', [MediaController::class, 'storeStarredImage'])->name('starred-images.store');
-    Route::delete('/starred-images', [MediaController::class, 'destroyStarredImage'])->name('starred-images.destroy');
-    Route::delete('/bulk-delete', [MediaController::class, 'bulkDestroy'])->name('bulk-destroy');
-    Route::post('/bulk-category-attach', [MediaController::class, 'bulkCategoryAttach'])->name('bulk-category-attach');
-    Route::post('/bulk-category-unlink', [MediaController::class, 'bulkCategoryUnlink'])->name('bulk-category-unlink');
+// Media Library (all authenticated users, unless tyro-dashboard.media.roles restricts it)
+Route::middleware('tyro-dashboard.media')->group(function () {
+    Route::get('media', [MediaController::class, 'index'])->name('media');
+    Route::prefix('media')->name('media.')->group(function () {
+        Route::post('/upload', [MediaController::class, 'store'])->name('upload');
+        Route::get('/picker', [MediaController::class, 'picker'])->name('picker');
+        Route::get('/image-search', [MediaController::class, 'imageSearch'])->name('image-search');
+        Route::post('/image-import', [MediaController::class, 'imageImport'])->name('image-import');
+        Route::post('/starred-images', [MediaController::class, 'storeStarredImage'])->name('starred-images.store');
+        Route::delete('/starred-images', [MediaController::class, 'destroyStarredImage'])->name('starred-images.destroy');
+        Route::delete('/bulk-delete', [MediaController::class, 'bulkDestroy'])->name('bulk-destroy');
+        Route::post('/bulk-category-attach', [MediaController::class, 'bulkCategoryAttach'])->name('bulk-category-attach');
+        Route::post('/bulk-category-unlink', [MediaController::class, 'bulkCategoryUnlink'])->name('bulk-category-unlink');
 
-    // Media Categories
-    Route::get('/categories', [MediaCategoryController::class, 'index'])->name('categories.index');
-    Route::get('/categories/list', [MediaCategoryController::class, 'list'])->name('categories.list');
-    Route::post('/categories', [MediaCategoryController::class, 'store'])->name('categories.store');
-    Route::post('/categories/bulk', [MediaCategoryController::class, 'storeBulk'])->name('categories.bulk-store');
-    Route::put('/categories/{category}', [MediaCategoryController::class, 'update'])->name('categories.update');
-    Route::delete('/categories/{category}', [MediaCategoryController::class, 'destroy'])->name('categories.destroy');
-    Route::post('/categories/{category}/add-media', [MediaCategoryController::class, 'addMedia'])->name('categories.add-media');
+        // Media Categories
+        Route::get('/categories', [MediaCategoryController::class, 'index'])->name('categories.index');
+        Route::get('/categories/list', [MediaCategoryController::class, 'list'])->name('categories.list');
+        Route::post('/categories', [MediaCategoryController::class, 'store'])->name('categories.store');
+        Route::post('/categories/bulk', [MediaCategoryController::class, 'storeBulk'])->name('categories.bulk-store');
+        Route::put('/categories/{category}', [MediaCategoryController::class, 'update'])->name('categories.update');
+        Route::delete('/categories/{category}', [MediaCategoryController::class, 'destroy'])->name('categories.destroy');
+        Route::post('/categories/{category}/add-media', [MediaCategoryController::class, 'addMedia'])->name('categories.add-media');
 
-    Route::patch('/{media}/categories', [MediaController::class, 'updateCategories'])->name('update-categories');
-    Route::patch('/{media}/alt', [MediaController::class, 'updateAlt'])->name('alt');
-    Route::patch('/{media}/rename', [MediaController::class, 'rename'])->name('rename');
-    Route::patch('/{media}/toggle-favorite', [MediaController::class, 'toggleFavorite'])->name('toggle-favorite');
-    Route::post('/{media}/crop-resize', [MediaController::class, 'cropResize'])->name('crop-resize');
-    Route::delete('/{media}', [MediaController::class, 'destroy'])->name('destroy')->where('media', '[0-9]+');
+        Route::patch('/{media}/categories', [MediaController::class, 'updateCategories'])->name('update-categories');
+        Route::patch('/{media}/alt', [MediaController::class, 'updateAlt'])->name('alt');
+        Route::patch('/{media}/rename', [MediaController::class, 'rename'])->name('rename');
+        Route::patch('/{media}/toggle-favorite', [MediaController::class, 'toggleFavorite'])->name('toggle-favorite');
+        Route::post('/{media}/crop-resize', [MediaController::class, 'cropResize'])->name('crop-resize');
+        Route::delete('/{media}', [MediaController::class, 'destroy'])->name('destroy')->where('media', '[0-9]+');
+    });
 });
 
 // Admin-only routes

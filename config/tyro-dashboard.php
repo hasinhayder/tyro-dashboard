@@ -308,6 +308,9 @@ return [
     |
     */
     'media' => [
+        // Who may use the media library. "*" is every signed-in user. To restrict
+        // it, list role slugs, comma separated; admins always have access.
+        'roles' => array_values(array_filter(array_map('trim', explode(',', (string) env('TYRO_DASHBOARD_MEDIA_ROLES', '*'))))),
         'max_size' => env('TYRO_DASHBOARD_MEDIA_MAX_SIZE', 10240),
         'gallery_columns' => (int) env('TYRO_DASHBOARD_MEDIA_GALLERY_COLUMNS', 6),
         'api_keys' => [

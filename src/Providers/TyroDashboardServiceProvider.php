@@ -20,6 +20,7 @@ use HasinHayder\TyroDashboard\Console\Commands\UpdateConfigCommand;
 use HasinHayder\TyroDashboard\Console\Commands\UpdateScriptCommand;
 use HasinHayder\TyroDashboard\Console\Commands\UpdateStyleCommand;
 use HasinHayder\TyroDashboard\Console\Commands\VersionCommand;
+use HasinHayder\TyroDashboard\Http\Middleware\EnsureCanAccessMedia;
 use HasinHayder\TyroDashboard\Http\Middleware\EnsureIsAdmin;
 use HasinHayder\TyroDashboard\Http\Middleware\HandleImpersonation;
 use HasinHayder\TyroDashboard\Support\DashboardRoute;
@@ -36,8 +37,23 @@ use Illuminate\Support\ServiceProvider;
 class TyroDashboardServiceProvider extends ServiceProvider {
     public function register(): void {
         $this->mergeConfigFrom(__DIR__.'/../../config/tyro-dashboard.php', 'tyro-dashboard');
+        $this->mergeMissingMediaRoles();
 
         $this->app->singleton(\HasinHayder\TyroDashboard\Support\Checkpoint::class);
+    }
+
+    /**
+     * mergeConfigFrom() is shallow, so a config file published before
+     * `media.roles` existed would hide it and ignore TYRO_DASHBOARD_MEDIA_ROLES.
+     */
+    protected function mergeMissingMediaRoles(): void {
+        if ($this->app->configurationIsCached() || config()->has('tyro-dashboard.media.roles')) {
+            return;
+        }
+
+        $defaults = require __DIR__.'/../../config/tyro-dashboard.php';
+
+        config()->set('tyro-dashboard.media.roles', $defaults['media']['roles']);
     }
 
     public function boot(): void {
@@ -290,6 +306,7 @@ class TyroDashboardServiceProvider extends ServiceProvider {
         /** @var Router $router */
         $router = $this->app['router'];
         $router->aliasMiddleware('tyro-dashboard.admin', EnsureIsAdmin::class);
+        $router->aliasMiddleware('tyro-dashboard.media', EnsureCanAccessMedia::class);
 
         // Add impersonation handler to web middleware group
         $router->pushMiddlewareToGroup('web', HandleImpersonation::class);

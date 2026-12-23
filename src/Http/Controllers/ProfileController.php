@@ -2,6 +2,8 @@
 
 namespace HasinHayder\TyroDashboard\Http\Controllers;
 
+use Illuminate\Support\Facades\Storage;
+use HasinHayder\TyroDashboard\Support\MediaAccess;
 use HasinHayder\Tyro\Support\TyroAudit;
 use HasinHayder\TyroDashboard\Support\DashboardRoute;
 use Illuminate\Http\Request;
@@ -38,12 +40,39 @@ class ProfileController extends BaseController {
         $user = $request->user();
         $oldEmail = $user->email;
 
-        $validated = $request->validate([
+        // Users with media access pick a photo from the library; everyone else
+        // uploads one here and cannot point the profile at a library path.
+        $usesPicker = MediaAccess::allows($user);
+        $acceptsUpload = ! $usesPicker
+            && config('tyro-dashboard.features.profile_photo_upload')
+            && method_exists($user, 'hasProfilePhotoColumn') && $user->hasProfilePhotoColumn();
+
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
-            'profile_photo_url' => ['nullable', 'string', 'max:2048'],
             'use_gravatar' => ['boolean'],
-        ]);
+        ];
+
+        if ($usesPicker) {
+            $rules['profile_photo_url'] = ['nullable', 'string', 'max:2048'];
+        }
+
+        if ($acceptsUpload) {
+            $rules['profile_photo'] = [
+                'nullable', 'file', 'image',
+                'mimes:jpg,jpeg,png,gif,webp',
+                'extensions:jpg,jpeg,png,gif,webp',
+                'max:'.(int) config('tyro-dashboard.profile_photo.max_size', 10240),
+            ];
+        }
+
+        $validated = $request->validate($rules);
+        $photo = $validated['profile_photo'] ?? null;
+        $previousPhoto = $user->profile_photo_path;
+
+        if ($acceptsUpload && $request->boolean('remove_photo')) {
+            $user->profile_photo_path = null;
+        }
 
         if (method_exists($user, 'hasProfilePhotoColumn') && $user->hasProfilePhotoColumn()) {
             if (array_key_exists('profile_photo_url', $validated)) {
@@ -71,13 +100,26 @@ class ProfileController extends BaseController {
             }
         }
 
-        $user->fill(collect($validated)->except(['profile_photo_url', 'use_gravatar'])->toArray());
+        $user->fill(collect($validated)->except(['profile_photo_url', 'profile_photo', 'use_gravatar'])->toArray());
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
         }
 
         $user->save();
+
+        if ($photo) {
+            $user->updateProfilePhoto($photo);
+
+            // Gravatar would otherwise hide the photo that was just uploaded.
+            if (method_exists($user, 'hasGravatarColumn') && $user->hasGravatarColumn() && $user->use_gravatar) {
+                $user->forceFill(['use_gravatar' => false])->save();
+            }
+        }
+
+        if ($acceptsUpload && $previousPhoto !== $user->profile_photo_path) {
+            $this->deleteUploadedPhoto($previousPhoto);
+        }
 
         if ($oldEmail !== $user->email) {
             $this->auditSafely('user.email_changed', $user, ['email' => $oldEmail], ['email' => $user->email]);
@@ -86,6 +128,18 @@ class ProfileController extends BaseController {
         return redirect()
             ->route(DashboardRoute::name('profile'))
             ->with('success', 'Profile updated successfully.');
+    }
+
+    /**
+     * Delete a replaced photo, but only a file directly inside the profile
+     * photo directory. Media library files are never touched.
+     */
+    private function deleteUploadedPhoto(?string $path): void {
+        $directory = trim((string) config('tyro-dashboard.profile_photo.directory', 'profile-photos'), '/');
+
+        if ($path && $directory !== '' && preg_match('~^'.preg_quote($directory, '~').'/[A-Za-z0-9_-]+\.[A-Za-z0-9]+$~', $path)) {
+            Storage::disk(config('tyro-dashboard.profile_photo.disk', 'public'))->delete($path);
+        }
     }
 
     /**

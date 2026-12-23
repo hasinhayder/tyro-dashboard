@@ -2,6 +2,7 @@
 
 namespace HasinHayder\TyroDashboard\Http\Controllers;
 
+use Closure;
 use HasinHayder\TyroDashboard\Models\Media;
 use HasinHayder\TyroDashboard\Models\MediaCategory;
 use HasinHayder\TyroDashboard\Models\StarredImportImage;
@@ -9,6 +10,7 @@ use HasinHayder\TyroDashboard\Support\DashboardRoute;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -244,7 +246,7 @@ class MediaController extends BaseController {
 
     public function store(Request $request): JsonResponse {
         $request->validate([
-            'file' => 'required|file|max:20480|mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,mp4,mp3,zip',
+            'file' => ['required', 'file', 'max:20480', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,mp4,mp3,zip', $this->extensionMatchesContent()],
         ]);
 
         $file = $request->file('file');
@@ -306,6 +308,27 @@ class MediaController extends BaseController {
         ]);
     }
 
+    /**
+     * The `mimes` rule only looks at the content, but the file is saved with the
+     * client's extension. Without this, a PNG header followed by code could be
+     * stored as .pht or .html.
+     */
+    private function extensionMatchesContent(): Closure {
+        return function (string $attribute, mixed $file, Closure $fail): void {
+            if (! $file instanceof UploadedFile) {
+                return;
+            }
+
+            $extension = strtolower($file->getClientOriginalExtension());
+            $detected = $file->guessExtension();
+            $alsoDetectedAs = ['jpeg' => ['jpg'], 'docx' => ['zip']];
+
+            if ($extension !== $detected && ! in_array($detected, $alsoDetectedAs[$extension] ?? [], true)) {
+                $fail('The file extension does not match the file content.');
+            }
+        };
+    }
+
     private function formatStorageSize(string $disk, string $path): ?string {
         if (! Storage::disk($disk)->exists($path)) {
             return null;
@@ -352,6 +375,10 @@ class MediaController extends BaseController {
     }
 
     public function updateAlt(Request $request, Media $media): JsonResponse {
+        if (! $this->canManageMedia($media, auth()->user())) {
+            abort(403, 'You do not have permission to modify this media file.');
+        }
+
         $request->validate([
             'alt_text' => 'nullable|string|max:255',
         ]);
@@ -381,6 +408,10 @@ class MediaController extends BaseController {
     }
 
     public function cropResize(Request $request, Media $media): JsonResponse {
+        if (! $this->canManageMedia($media, auth()->user())) {
+            abort(403, 'You do not have permission to modify this media file.');
+        }
+
         $isReplace = filter_var($request->input('replace', false), FILTER_VALIDATE_BOOLEAN);
 
         $request->validate([

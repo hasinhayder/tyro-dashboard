@@ -301,6 +301,8 @@ Add the `HasProfilePhoto` trait to your User model, then enable uploads or Grava
 
 Full media management from day one — every authenticated user gets a media library at `/dashboard/media` where they can upload, search, crop, resize, rename, and organize files.
 
+To restrict it, list role slugs in `TYRO_DASHBOARD_MEDIA_ROLES`. `admin` limits it to admins; `editor,author` allows those roles and admins. The restriction also applies to the media picker in forms. On the profile page, users without access get a plain photo upload instead of the picker.
+
 ```bash
 php artisan migrate
 php artisan storage:link
@@ -324,6 +326,7 @@ php artisan storage:link
 | --- | --- | --- |
 | `TYRO_DASHBOARD_UPLOAD_DISK` | `public` | Storage disk for uploads |
 | `TYRO_DASHBOARD_UPLOAD_DIRECTORY` | `uploads` | Storage directory for uploads |
+| `TYRO_DASHBOARD_MEDIA_ROLES` | `*` | Role slugs that may use the media library (admins always can); `*` is every signed-in user |
 | `TYRO_DASHBOARD_MEDIA_MAX_SIZE` | `10240` | Max upload size (KB) |
 | `TYRO_DASHBOARD_MEDIA_GALLERY_COLUMNS` | `6` | Number of images per row in the desktop media gallery (1-12) |
 | `TYRO_DASHBOARD_AUTO_DELETE_UPLOADS` | `true` | Delete files when a resource is deleted |

@@ -93,6 +93,7 @@
             @endif
         </div>
 
+        @if (\HasinHayder\TyroDashboard\Support\MediaAccess::allows(auth()->user()))
         <!-- Media -->
         <div class="sidebar-section">
             <div class="sidebar-section-title">Media</div>
@@ -103,6 +104,7 @@
                 Media Library
             </a>
         </div>
+        @endif
 
         @php
             // Filter resources to only those user can access
