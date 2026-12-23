@@ -3,10 +3,6 @@
 All notable changes to Tyro Dashboard are documented in this file.
 
 ## [Unreleased]
-- **Security:** media uploads are rejected when the file extension does not match the content. Previously a file with a valid image header could be saved as `.pht`, `.html` or `.svg`
-- **Security:** changing alt text and crop/resize now require ownership of the file, or an admin or editor role
-- Users without media library access upload their profile photo directly on the dashboard profile page
-- The media library can now be restricted by role with `TYRO_DASHBOARD_MEDIA_ROLES` (`admin` for admins only). It stays open to every signed-in user by default
 - New `<x-tyro-dashboard-editor>` Blade component: an EasyMDE-powered Markdown editor for any form field, with a toolbar image button that opens the Tyro media picker and inserts `![alt](url)` at the caret (falls back to stock EasyMDE behavior when the media picker is unavailable)
 - Configurable EasyMDE assets via `tyro-dashboard.editor.css_url` / `tyro-dashboard.editor.js_url` (`TYRO_DASHBOARD_EDITOR_CSS` / `TYRO_DASHBOARD_EDITOR_JS`), defaulting to pinned `easymde@2.20.0` CDN URLs
 - Consumer JS API `window.TyroDashboardEditor.init(el)` to initialize dynamically added editors
@@ -16,6 +12,12 @@ All notable changes to Tyro Dashboard are documented in this file.
 - Rectangle sidebar logos render at their natural aspect ratio with a configurable CSS corner radius (`TYRO_DASHBOARD_SIDEBAR_LOGO_BORDER_RADIUS`, shown only when Rectangle is selected)
 - The sidebar logo media picker and the Sidebar Preview panel reflect the selected shape and radius live
 - Fixed sidebar colors: the sidebar now renders with the default dark palette shown in the Sidebar settings tab (`#0e0e0e` background and matching text/accent/border colors) immediately after install, instead of staying on the light theme default until settings are saved
+
+## [v1.61.0](https://github.com/hasinhayder/tyro-dashboard/releases/tag/v1.61.0) - 2026-12-23
+- **Security:** media uploads are rejected when the file extension does not match the content. Previously a file with a valid image header could be saved as `.pht`, `.html` or `.svg`
+- **Security:** changing alt text and crop/resize now require ownership of the file, or an admin or editor role
+- Users without media library access upload their profile photo directly on the dashboard profile page
+- The media library can now be restricted by role with `TYRO_DASHBOARD_MEDIA_ROLES` (`admin` for admins only). It stays open to every signed-in user by default
 
 ## [v1.56.0](https://github.com/hasinhayder/tyro-dashboard/releases/tag/v1.56.0) - 2026-09-26
 - Media picker category dropdown: the "Choose media" modal now shows a category dropdown on the same line as the search box (search 75% / category 25%) that instantly filters the images; when no categories exist the dropdown is hidden and the search box takes the full width, backed by a new `media.categories.list` JSON endpoint
