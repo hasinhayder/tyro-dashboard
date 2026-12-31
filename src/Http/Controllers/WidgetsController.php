@@ -103,11 +103,12 @@ class WidgetsController extends BaseController {
         try {
             $response = Http::timeout(6)->acceptJson()->get($url);
         } catch (\Throwable $e) {
-            return response()->json(['error' => 'Failed to reach FX provider'], 502);
+            return $this->ecbFxRates($base)
+                ?? response()->json(['error' => 'Failed to reach FX provider'], 502);
         }
 
         if (! $response->ok()) {
-            return response()->json([
+            return $this->ecbFxRates($base) ?? response()->json([
                 'error' => 'FX provider returned an error',
                 'status' => $response->status(),
             ], 502);
@@ -129,6 +130,30 @@ class WidgetsController extends BaseController {
             'rates' => $json['rates'],
             'time_last_update_unix' => $json['time_last_update_unix'] ?? null,
             'provider' => 'open.er-api.com',
+        ]);
+    }
+
+    /**
+     * Backup for fxRates(): ECB reference rates, about 30 currencies, no key.
+     */
+    private function ecbFxRates(string $base): ?JsonResponse {
+        try {
+            $response = Http::timeout(6)->acceptJson()
+                ->get('https://allratestoday.com/api/compat/frankfurter/latest', ['base' => $base]);
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        $rates = $response->ok() ? $response->json('rates') : null;
+        if (! is_array($rates) || $rates === []) {
+            return null;
+        }
+
+        return response()->json([
+            'base' => $base,
+            'rates' => [$base => 1] + $rates,
+            'time_last_update_unix' => strtotime($response->json('date').' UTC') ?: null,
+            'provider' => 'allratestoday.com',
         ]);
     }
 
